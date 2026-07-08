@@ -15,10 +15,20 @@ acessada pela rede (HTTP).
 
 ```bash
 sudo apt-get update
-sudo apt-get install -y docker.io docker-compose-plugin git
+sudo apt-get install -y docker.io docker-compose-v2 git
 sudo systemctl enable --now docker
 sudo usermod -aG docker "$USER"   # relogue depois disso
 ```
+
+> Se `docker-compose-v2` não existir na sua versão do Ubuntu, use a
+> alternativa clássica: `sudo apt-get install -y docker-compose` e troque
+> `docker compose` por `docker-compose` (com hífen) em todos os comandos
+> abaixo.
+>
+> Se o `apt-get install` reclamar de "Unable to locate package" para
+> qualquer um dos pacotes, ele **não instala nenhum** dos pacotes daquela
+> linha — rode `docker --version` e `docker compose version` depois para
+> confirmar que os dois ficaram disponíveis antes de seguir em frente.
 
 ## 2. Baixe o código
 
@@ -47,14 +57,24 @@ O `.env` controla:
 docker compose up -d --build
 ```
 
-Teste localmente na própria VM:
+Teste localmente na própria VM. Primeiro confira se algo respondeu na porta:
 
 ```bash
+docker compose ps
 curl http://localhost:8080/health
-# {"status":"ok"}
+```
+
+O `health` deve responder `{"status":"ok"}`. Se der "Connection refused",
+o container não subiu — rode `docker compose logs` para ver o erro.
+
+Para testar a geração do PDF, use a chave que está no seu `.env` (não copie
+o valor manualmente, deixe o shell ler o arquivo pra evitar erro de digitação):
+
+```bash
+set -a; source .env; set +a
 
 curl -X POST \
-  -H "X-Api-Key: SEU_API_KEY" \
+  -H "X-Api-Key: $API_KEY" \
   --data-binary @examples/nfe/fixtures/mod55-nfe_4.xml \
   http://localhost:8080/pdf \
   -o teste.pdf
@@ -78,7 +98,7 @@ restringir por IP/VPN além da API key.
 
 - **Method**: `POST`
 - **URL**: `http://IP_DA_VM:8080/pdf`
-- **Headers**: `X-Api-Key: SEU_API_KEY`
+- **Headers**: `X-Api-Key: <valor do API_KEY definido no .env da VM>`
 - **Body**: `Raw` / `Content-Type: application/xml`, conteúdo = o XML recebido
   pelo workflow (binário ou string).
 - **Response Format**: `File` (para o node tratar a resposta como binário
@@ -93,7 +113,7 @@ formatos.
 ```bash
 cd sped-da
 git pull
-docker compose up -d --build
+docker compose up -d --build   # ou "docker-compose" se estiver usando a versão clássica
 ```
 
 ## Referência rápida da API
