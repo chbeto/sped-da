@@ -49,6 +49,68 @@ function detectarTipoDocumento(DOMDocument $dom): string
     return $mapaRaizPorTipo[$raiz] ?? '';
 }
 
+/**
+ * Tenta interpretar $valor como XML, aceitando também XML em base64 (comum
+ * em integrações que devolvem o documento dentro de um campo como
+ * "mainInvoiceXml"). Devolve o XML decodificado ou null se não for XML.
+ */
+function tentarComoXml(DOMDocument $dom, string $valor): ?string
+{
+    $valor = trim($valor);
+    if ($valor === '') {
+        return null;
+    }
+
+    if ($dom->loadXML($valor)) {
+        return $valor;
+    }
+
+    $decodificado = base64_decode($valor, true);
+    if ($decodificado !== false && $dom->loadXML($decodificado)) {
+        return $decodificado;
+    }
+
+    return null;
+}
+
+/**
+ * Extrai o XML do corpo recebido. Suporta XML cru, XML em base64, e também
+ * um JSON (objeto ou array/lista, como o item de um node do n8n) contendo o
+ * XML ou o base64 em algum dos seus campos de primeiro nível.
+ */
+function extrairXml(DOMDocument $dom, string $corpo): ?string
+{
+    $direto = tentarComoXml($dom, $corpo);
+    if ($direto !== null) {
+        return $direto;
+    }
+
+    $json = json_decode($corpo, true);
+    if (!is_array($json)) {
+        return null;
+    }
+
+    // Normaliza para uma lista de "linhas" a inspecionar: tanto um objeto
+    // único quanto uma lista de objetos (ex.: [{"mainInvoiceXml": "..."}]).
+    $ehLista = $json === [] || array_keys($json) === range(0, count($json) - 1);
+    $linhas = $ehLista ? $json : [$json];
+    foreach ($linhas as $linha) {
+        if (!is_array($linha)) {
+            continue;
+        }
+        foreach ($linha as $valor) {
+            if (is_string($valor)) {
+                $encontrado = tentarComoXml($dom, $valor);
+                if ($encontrado !== null) {
+                    return $encontrado;
+                }
+            }
+        }
+    }
+
+    return null;
+}
+
 function gerarPdf(string $tipo, string $xml): string
 {
     switch ($tipo) {
@@ -118,9 +180,15 @@ if ($xml === '') {
 
 libxml_use_internal_errors(true);
 $dom = new DOMDocument();
-if (!$dom->loadXML($xml)) {
-    jsonError(400, 'XML inválido: não foi possível interpretar o documento enviado.');
+$xmlEncontrado = extrairXml($dom, $xml);
+if ($xmlEncontrado === null) {
+    jsonError(
+        400,
+        'XML inválido: não foi possível interpretar o documento enviado ' .
+        '(tentei como XML, como base64 e como JSON contendo o XML/base64 em algum campo).'
+    );
 }
+$xml = $xmlEncontrado;
 
 $tipo = strtolower(trim((string) ($_GET['tipo'] ?? '')));
 if ($tipo === '') {
