@@ -1,0 +1,8 @@
+.git
+vendor
+tests
+examples
+docs
+.github
+*.md
+.env

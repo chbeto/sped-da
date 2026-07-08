@@ -24,3 +24,5 @@ tests/fixtures/pdf/*
 
 .phpunit.result.cache
 .DS_Store
+.env
+

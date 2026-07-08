@@ -88,6 +88,13 @@ Ou ainda alterando o composer.json do seu aplicativo inserindo:
 - [DANFE](docs/Danfe.md)
 - [DANFSe](docs/Danfse.md)
 
+## API HTTP (XML → PDF)
+
+Este repositório inclui um pequeno serviço HTTP (`api/public/index.php`),
+pronto para rodar em Docker, que recebe um XML (NFe, CTe, CTeOS, MDFe ou BPe)
+e devolve o PDF gerado — útil para integrações como n8n. Veja o guia de
+deploy em uma VM Ubuntu em [docs/DEPLOY_UBUNTU.md](docs/DEPLOY_UBUNTU.md).
+
 ## Log de mudanças e versões
 Acompanhe o [CHANGELOG](CHANGELOG.md) para maiores informações sobre as alterações recentes.
 

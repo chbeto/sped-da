@@ -1,0 +1,11 @@
+services:
+  sped-da-api:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+    container_name: sped-da-api
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-8080}:80"
+    environment:
+      API_KEY: "${API_KEY}"
